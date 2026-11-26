@@ -53,7 +53,11 @@
         return q.select().single().then(function (r) { if (r.error) throw r.error; return r.data; });
       },
       apagar: function (id) { return sb.from('conteudos').delete().eq('id', id).then(function (r) { if (r.error) throw r.error; }); },
-      salvarTela: function (t) { return sb.from('telas').upsert(t).then(function (r) { if (r.error) throw r.error; }); },
+      salvarTela: function (t) {
+        var existe = E.telas.some(function (x) { return x.id === t.id; });
+        var q = existe ? sb.from('telas').update(t).eq('id', t.id) : sb.from('telas').insert(t);
+        return q.then(function (r) { if (r.error) throw r.error; });
+      },
       subir: function (arq) {
         var ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
         var nome = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
