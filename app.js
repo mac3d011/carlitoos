@@ -441,6 +441,7 @@
           '<div class="cfg"><div class="campo"><span>Fora do almoço mostra</span>' + seg('m-' + esc(t.id), [['loja', 'Loja'], ['equipe', 'Equipe']], t.modo_padrao || 'loja') + '</div>' +
           '<label class="campo"><span>Almoço começa</span><input type="time" data-k="intervalo_de" value="' + esc((t.intervalo_de || '12:00').slice(0, 5)) + '"></label>' +
           '<label class="campo"><span>Almoço termina</span><input type="time" data-k="intervalo_ate" value="' + esc((t.intervalo_ate || '13:30').slice(0, 5)) + '"></label>' +
+          '<label class="liga"><input type="checkbox" data-b="videos_base"' + (t.videos_base !== false ? ' checked' : '') + '><span class="sw"></span><span>Passar os vídeos de fábrica<i>Vitrine, metas e almoço que vieram prontos. Desligado, a TV passa só o que vocês colocarem no app.</i></span></label>' +
           '<button class="btn fantasma" data-salvar>Salvar</button></div></div>';
       }).join('') +
       '<div class="itv nova"><h3>Adicionar uma TV</h3><div class="cfg"><label class="campo largo"><span>Nome</span><input type="text" id="novaNome" placeholder="ex: TV do estoque"></label><button class="btn agua" id="add">Adicionar TV</button></div></div></div>');
@@ -450,6 +451,7 @@
       $('[data-salvar]', el).onclick = function () {
         var t = { id: el.dataset.id, modo_padrao: ($('.seg .sel', el) || {}).dataset.v || 'loja' };
         $$('[data-k]', el).forEach(function (i) { t[i.dataset.k] = i.value; });
+        $$('[data-b]', el).forEach(function (i) { t[i.dataset.b] = i.checked; });
         api.salvarTela(t).then(function () { aviso('TV salva.'); recarregar(); }).catch(function (e) { aviso(e.message); });
       };
     });
