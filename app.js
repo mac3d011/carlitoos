@@ -13,11 +13,11 @@
   var NOMES = { destaque: 'Peça em destaque', oferta: 'Oferta', aviso: 'Aviso', aniversario: 'Aniversário', imagem: 'Imagem', video: 'Vídeo próprio', ia: 'Pedido pra IA' };
   var EMOJIS = ['🚚', '🔧', '📦', '⚠️', '🎉', '☕', '🕐', '💳', '📣', '✅', '🛞', '❤️'];
   var EXEMPLO = {
-    destaque: { img: 'img/mola-st039k.png', codigo: '17395', titulo: 'Mola', destaque: 'pneumática', sub: 'ST039K · Randon · Facchini' },
-    oferta: { img: 'img/pe-carreta.png', titulo: 'Pé de', destaque: 'carreta', preco: '1.249,90', selo: '-16%', sub: 'Só até sábado' },
+    destaque: { img: 'mola-st039k.png', codigo: '17395', titulo: 'Mola', destaque: 'pneumática', sub: 'ST039K · Randon · Facchini' },
+    oferta: { img: 'pe-carreta.png', titulo: 'Pé de', destaque: 'carreta', preco: '1.249,90', selo: '-16%', sub: 'Só até sábado' },
     aviso: { icone: '🚚', titulo: 'Entrega grátis', destaque: 'em Ribeirão', sub: 'Pedidos acima de R$ 500' },
     aniversario: { destaque: 'Joana', sub: 'Financeiro · 21 de novembro' },
-    imagem: { img: 'img/kit-motor-sc.png', titulo: 'Chegou', destaque: 'kit motor Scania' }
+    imagem: { img: 'kit-motor-sc.png', titulo: 'Chegou', destaque: 'kit motor Scania' }
   };
   var CAMPOS = {
     codigo: ['Código da peça', 'ex: 17395'], titulo: ['Primeira linha', 'ex: Mola'], destaque: ['Segunda linha, em negrito', 'ex: pneumática'],
@@ -82,11 +82,11 @@
       var n = 0, mk = function (modelo, dados, modo, tema) { n++; return { id: 'd' + n, modelo: modelo, dados: dados, modo: modo || 'loja', tema: tema || 'padrao', telas: [], ativo: true, ordem: n, status: 'pronto', criado_em: new Date(Date.now() - (50 - n) * 6e4).toISOString() }; };
       db = {
         conteudos: [
-          mk('destaque', { foto: 'img/mola-st039k.png', codigo: '17395', titulo: 'Mola', destaque: 'pneumática', sub: 'ST039K · Randon · Facchini' }),
-          mk('oferta', { foto: 'img/pe-carreta.png', titulo: 'Pé de', destaque: 'carreta', preco: '1.249,90', selo: 'OFERTA', sub: 'Pergunte no balcão' }),
-          mk('destaque', { foto: 'img/kit-motor-sc.png', codigo: '21658', titulo: 'Kit motor', destaque: 'Scania', sub: 'SC DS11 · 111/112' }),
+          mk('destaque', { foto: 'mola-st039k.png', codigo: '17395', titulo: 'Mola', destaque: 'pneumática', sub: 'ST039K · Randon · Facchini' }),
+          mk('oferta', { foto: 'pe-carreta.png', titulo: 'Pé de', destaque: 'carreta', preco: '1.249,90', selo: 'OFERTA', sub: 'Pergunte no balcão' }),
+          mk('destaque', { foto: 'kit-motor-sc.png', codigo: '21658', titulo: 'Kit motor', destaque: 'Scania', sub: 'SC DS11 · 111/112' }),
           mk('aviso', { icone: '🚚', titulo: 'Entrega no', destaque: 'mesmo dia', sub: 'Pedidos até as 15h' }),
-          mk('destaque', { foto: 'img/mola-st866.png', codigo: '18117', titulo: 'Mola', destaque: 'ST866', sub: 'Suspensor eixo · Randon/Jost' }),
+          mk('destaque', { foto: 'mola-st866.png', codigo: '18117', titulo: 'Mola', destaque: 'ST866', sub: 'Suspensor eixo · Randon/Jost' }),
           mk('aniversario', { destaque: 'Joana', sub: 'Financeiro · 21 de novembro' }),
           mk('aviso', { icone: '☕', titulo: 'Bom almoço,', destaque: 'equipe!', sub: 'A loja volta às 13:30' }, 'intervalo'),
           mk('aviso', { icone: '🎯', titulo: 'Meta do mês', destaque: '62% batida', sub: 'Faltam 9 dias úteis' }, 'equipe')
