@@ -155,7 +155,7 @@
   function noAr(c) { var h = hoje(); return c.ativo && (!c.inicio || c.inicio <= h) && (!c.fim || c.fim >= h); }
   function naTv(c, tv) { return !tv || !c.telas || !c.telas.length || c.telas.indexOf(tv) >= 0; }
   function online(t) { return t.visto_em && (Date.now() - new Date(t.visto_em).getTime()) < 6 * 60e3; }
-  function nomeDe(c) { var d = c.dados || {}; if (c.modelo === 'ia' && c.status !== 'pronto') return c.pedido_ia || 'Pedido pra IA'; return [d.titulo, d.destaque].filter(Boolean).join(' ') || NOMES[c.modelo] || 'Conteúdo'; }
+  function nomeDe(c) { var d = c.dados || {}; if (c.modelo === 'vendas') return 'Painel de vendas (automático)'; if (c.modelo === 'ia' && c.status !== 'pronto') return c.pedido_ia || 'Pedido pra IA'; return [d.titulo, d.destaque].filter(Boolean).join(' ') || NOMES[c.modelo] || 'Conteúdo'; }
   function saudacao() { var h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 
   // desenha um modelo dentro de uma caixa (escala automática)
@@ -369,10 +369,10 @@
           st.textContent = ''; return;
         }
         var d = Object.assign({}, f.dados, { modelo: f.modelo, tema: f.tema });
-        var vazio = !previaFoto && !f.dados.foto && !['titulo', 'destaque', 'sub', 'preco', 'codigo'].some(function (k) { return f.dados[k]; });
+        var vazio = f.modelo !== 'vendas' && !previaFoto && !f.dados.foto && !['titulo', 'destaque', 'sub', 'preco', 'codigo'].some(function (k) { return f.dados[k]; });
         var mostra = function (dd) { var p = palco(caixa, dd, doZero ? 0 : 3000); if (!doZero) p.getAnimations({ subtree: true }).forEach(function (a) { a.play(); }); };
         if (vazio) { mostra(Object.assign({}, EXEMPLO[f.modelo], { modelo: f.modelo, tema: f.tema })); st.textContent = 'Exemplo · preencha pra ver o seu'; return; }
-        st.textContent = previaFoto && f.dados.recortar !== false && (f.modelo === 'destaque' || f.modelo === 'oferta') ? 'O fundo da foto é recortado na hora de gerar' : 'Assim vai aparecer na TV';
+        st.textContent = f.modelo === 'vendas' ? 'Números mais recentes do ERP' : previaFoto && f.dados.recortar !== false && (f.modelo === 'destaque' || f.modelo === 'oferta') ? 'O fundo da foto é recortado na hora de gerar' : 'Assim vai aparecer na TV';
         if (previaFoto) { d.img = previaFoto; mostra(d); }
         else if (f.dados.foto_recortada || f.dados.foto) api.urlFoto(f.dados.foto_recortada || f.dados.foto).then(function (u) { d.img = u; mostra(d); });
         else mostra(d);
@@ -383,7 +383,7 @@
     $('#salvar').onclick = function () {
       var erro = $('#erro'); erro.hidden = true;
       var d = f.dados, m = f.modelo;
-      var falta = m === 'video' ? (!arquivo && !d.foto && 'Escolha o vídeo.') :
+      var falta = m === 'vendas' ? '' : m === 'video' ? (!arquivo && !d.foto && 'Escolha o vídeo.') :
         m === 'oferta' && !d.preco ? 'Coloque o preço da oferta.' :
         m === 'aniversario' && !d.destaque ? 'Coloque o nome de quem faz aniversário.' :
         (m === 'imagem' || m === 'destaque') && !arquivo && !d.foto ? 'Escolha a foto.' :
@@ -406,6 +406,15 @@
       this.dataset.ok = 1; this.textContent = 'Toque de novo pra apagar';
     };
 
+    if (f.modelo === 'vendas') {
+      var passos = $$('.passo');
+      passos[0].style.display = 'none';
+      passos[1].querySelector('.pn').textContent = '1';
+      passos[2].querySelector('.pn').textContent = '2';
+      passos[1].querySelector('.pc').innerHTML = '<h3>Painel automático</h3><p class="lead" style="margin:0 0 18px">Os números vêm do Gerencial do ERP e atualizam sozinhos a cada 5 minutos. Aqui você só escolhe em quais TVs e em qual modo ele passa.</p>';
+      marcar(); previa(true);
+      return;
+    }
     campos(); marcar(); previa(true);
   }
 
@@ -443,6 +452,9 @@
         return '<div class="itv" data-id="' + esc(t.id) + '"><div class="itv-cab"><div class="minitv' + (on ? ' on' : '') + '"><i></i></div><div><h3>' + esc(t.nome) + '</h3>' +
           '<p>' + (on ? 'Ligada agora' : t.visto_em ? 'Último sinal ' + new Date(t.visto_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Ainda não conectou') + ' · no box: <code>' + esc(t.id) + '</code></p></div></div>' +
           '<div class="cfg"><div class="campo"><span>Fora do almoço mostra</span>' + seg('m-' + esc(t.id), [['loja', 'Loja'], ['equipe', 'Equipe']], t.modo_padrao || 'loja') + '</div>' +
+          '<div class="campo"><span>Tela dividida: metas + pedidos <i>só box Android · fica como tela principal</i></span>' + seg('p-' + esc(t.id), [['', 'Não'], ['1', 'Cubatão'], ['2', 'Guarujá']], t.painel_pedidos || '') + '</div>' +
+          '<div class="campo"><span>Slides no meio da tela dividida <i>promoções, aniversários... passam uma vez e voltam</i></span>' + seg('s-' + esc(t.id), [['0', 'Nunca'], ['3', 'A cada 3 min'], ['5', 'A cada 5 min'], ['10', 'A cada 10 min']], String(t.slides_a_cada == null ? 5 : t.slides_a_cada)) + '</div>' +
+          '<div class="campo"><span>Alerta de pedido novo <i>toca um som e avisa na tela</i></span>' + seg('a-' + esc(t.id), [['', 'Não'], ['1', 'Cubatão'], ['2', 'Guarujá']], t.alerta_pedidos || '') + '</div>' +
           '<label class="campo"><span>Almoço começa</span><input type="time" data-k="intervalo_de" value="' + esc((t.intervalo_de || '12:00').slice(0, 5)) + '"></label>' +
           '<label class="campo"><span>Almoço termina</span><input type="time" data-k="intervalo_ate" value="' + esc((t.intervalo_ate || '13:30').slice(0, 5)) + '"></label>' +
           '<label class="liga"><input type="checkbox" data-b="videos_base"' + (t.videos_base !== false ? ' checked' : '') + '><span class="sw"></span><span>Passar os vídeos de fábrica<i>Vitrine, metas e almoço que vieram prontos. Desligado, a TV passa só o que vocês colocarem no app.</i></span></label>' +
@@ -450,10 +462,12 @@
       }).join('') +
       '<div class="itv nova"><h3>Adicionar uma TV</h3><div class="cfg"><label class="campo largo"><span>Nome</span><input type="text" id="novaNome" placeholder="ex: TV do estoque"></label><button class="btn agua" id="add">Adicionar TV</button></div></div></div>');
     $$('.itv[data-id]').forEach(function (el) {
-      var modo = $('.seg', el);
-      $$('button', modo).forEach(function (b) { b.onclick = function () { $$('button', modo).forEach(function (x) { x.classList.toggle('sel', x === b); }); }; });
+      $$('.seg', el).forEach(function (grupo) {
+        $$('button', grupo).forEach(function (b) { b.onclick = function () { $$('button', grupo).forEach(function (x) { x.classList.toggle('sel', x === b); }); }; });
+      });
+      function valor(pref) { var b = el.querySelector('[id="' + pref + el.dataset.id + '"] .sel'); return b ? b.dataset.v : ''; }
       $('[data-salvar]', el).onclick = function () {
-        var t = { id: el.dataset.id, modo_padrao: ($('.seg .sel', el) || {}).dataset.v || 'loja' };
+        var t = { id: el.dataset.id, modo_padrao: valor('m-') || 'loja', painel_pedidos: valor('p-') || null, alerta_pedidos: valor('a-') || null, slides_a_cada: parseInt(valor('s-') || '5', 10) };
         $$('[data-k]', el).forEach(function (i) { t[i.dataset.k] = i.value; });
         $$('[data-b]', el).forEach(function (i) { t[i.dataset.b] = i.checked; });
         api.salvarTela(t).then(function () { aviso('TV salva.'); recarregar(); }).catch(function (e) { aviso(e.message); });
