@@ -467,12 +467,13 @@
         return '<div class="itv" data-id="' + esc(t.id) + '"><div class="itv-cab"><div class="minitv' + (on ? ' on' : '') + '"><i></i></div><div><h3>' + esc(t.nome) + '</h3>' +
           '<p>' + (on ? 'Ligada agora' : t.visto_em ? 'Último sinal ' + new Date(t.visto_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Ainda não conectou') + ' · no box: <code>' + esc(t.id) + '</code></p></div></div>' +
           '<div class="cfg"><div class="campo"><span>Fora do almoço mostra</span>' + seg('m-' + esc(t.id), [['loja', 'Loja'], ['equipe', 'Equipe']], t.modo_padrao || 'loja') + '</div>' +
-          '<div class="campo"><span>Tela dividida: metas + pedidos <i>só box Android · fica como tela principal</i></span>' + seg('p-' + esc(t.id), [['', 'Não'], ['1', 'Cubatão'], ['2', 'Guarujá']], t.painel_pedidos || '') + '</div>' +
+          '<div class="campo"><span>Pedidos ao vivo na tela <i>só box Android · fica como tela principal</i></span>' + seg('p-' + esc(t.id), [['', 'Não'], ['1', 'Cubatão'], ['2', 'Guarujá']], t.painel_pedidos || '') + '</div>' +
           '<div class="campo"><span>Artes no meio da tela dividida <i>de quanto em quanto tempo entra uma pausa com artes</i></span>' + seg('s-' + esc(t.id), [['0', 'Nunca'], ['1', '1 min'], ['2', '2 min'], ['3', '3 min'], ['5', '5 min']], String(t.slides_a_cada == null ? 5 : t.slides_a_cada)) + '</div>' +
           '<div class="campo"><span>Quantas artes por pausa <i>elas vão revezando a cada pausa</i></span>' + seg('v-' + esc(t.id), [['1', '1 arte'], ['2', '2 artes'], ['0', 'Todas']], String(t.artes_por_vez == null ? 1 : t.artes_por_vez)) + '</div>' +
           '<div class="campo"><span>Alerta de pedido novo <i>toca um som e avisa na tela</i></span>' + seg('a-' + esc(t.id), [['', 'Não'], ['1', 'Cubatão'], ['2', 'Guarujá']], t.alerta_pedidos || '') + '</div>' +
           '<label class="campo"><span>Almoço começa</span><input type="time" data-k="intervalo_de" value="' + esc((t.intervalo_de || '12:00').slice(0, 5)) + '"></label>' +
           '<label class="campo"><span>Almoço termina</span><input type="time" data-k="intervalo_ate" value="' + esc((t.intervalo_ate || '13:30').slice(0, 5)) + '"></label>' +
+          '<label class="liga"><input type="checkbox" data-b="mostrar_metas"' + (t.mostrar_metas !== false ? ' checked' : '') + '><span class="sw"></span><span>Mostrar as metas em cima<i>Só vale com a tela dividida ligada. Desligado (ex: balcão), a TV mostra só os pedidos, em tela cheia.</i></span></label>' +
           '<label class="liga"><input type="checkbox" data-b="videos_base"' + (t.videos_base !== false ? ' checked' : '') + '><span class="sw"></span><span>Passar os vídeos de fábrica<i>Vitrine, metas e almoço que vieram prontos. Desligado, a TV passa só o que vocês colocarem no app.</i></span></label>' +
           '<button class="btn fantasma" data-salvar>Salvar</button></div></div>';
       }).join('') +
