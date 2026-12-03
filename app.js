@@ -58,6 +58,12 @@
         var q = existe ? sb.from('telas').update(t).eq('id', t.id) : sb.from('telas').insert(t);
         return q.then(function (r) { if (r.error) throw r.error; });
       },
+      comando: function (id, cmd) {
+        return sb.from('telas').update({ comando: cmd, comando_em: new Date().toISOString() }).eq('id', id).then(function (r) { if (r.error) throw r.error; });
+      },
+      comandoPendente: function (id) {
+        return sb.from('telas').select('comando').eq('id', id).single().then(function (r) { return r.data ? r.data.comando : null; });
+      },
       subir: function (arq) {
         var ext = (arq.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
         var nome = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
@@ -127,6 +133,8 @@
         gravar(db); return Promise.resolve(atual);
       },
       apagar: function (id) { db.conteudos = db.conteudos.filter(function (x) { return x.id !== id; }); gravar(db); return Promise.resolve(); },
+      comando: function () { return Promise.resolve(); },
+      comandoPendente: function () { return new Promise(function (ok) { setTimeout(function () { ok(null); }, 1200); }); },
       salvarTela: function (t) { var a = db.telas.filter(function (x) { return x.id === t.id; })[0]; if (a) Object.assign(a, t); else db.telas.push(t); gravar(db); return Promise.resolve(); },
       subir: function (arq) {
         if (!/^image\//.test(arq.type)) return Promise.resolve(URL.createObjectURL(arq));
@@ -192,12 +200,19 @@
     novo: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     ia: '<svg viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.9L12 18.5l-1.8-5.8-5.7-1.9L10.2 9z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>',
     tvs: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M9 20h6"/></svg>',
+    controle: '<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="9" r="2.2"/><path d="M10 15h.01M14 15h.01M12 17.5h.01"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>',
+    split: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 11h17"/></svg>',
+    pular: '<svg viewBox="0 0 24 24"><path d="M5 5v14l9-7zM17 5v14"/></svg>',
+    recarregar: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>',
+    sino: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    ligar: '<svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
     foto: '<svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>',
     video: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>'
   };
 
   function moldura(atual, html, classe) {
-    var abas = [['#/', 'Início', IC.inicio], ['#/novo', 'Colocar na TV', IC.novo], ['#/ia', 'Pedir pra IA', IC.ia], ['#/tvs', 'TVs', IC.tvs]];
+    var abas = [['#/', 'Início', IC.inicio], ['#/novo', 'Colocar na TV', IC.novo], ['#/ia', 'Pedir pra IA', IC.ia], ['#/controle', 'Controle', IC.controle], ['#/tvs', 'TVs', IC.tvs]];
     app.innerHTML = '<header class="topo"><a class="marca" href="#/"><b>C</b>ARLITO<i>OS</i></a><nav class="nav">' +
       abas.map(function (a) { return '<a href="' + a[0] + '"' + (a[0] === atual ? ' class="ativo" aria-current="page"' : '') + '>' + a[2] + '<span>' + a[1] + '</span></a>'; }).join('') +
       '</nav><div class="conta">' + (DEMO ? '<span class="demo" title="Nada aqui vai pras TVs ainda">Demonstração</span>' : '') + '<button class="sair" id="sair">Sair</button></div></header>' +
@@ -495,6 +510,47 @@
     };
   }
 
+  /* ---------- controle (celular) ---------- */
+  var BOTOES = [
+    ['slides', 'Passar os slides agora', 'Sai da tela dividida e mostra as artes', IC.play, 'agua'],
+    ['painel', 'Voltar pra tela dividida', 'Interrompe os slides', IC.split, ''],
+    ['proxima', 'Próxima arte', 'Pula a arte que está passando', IC.pular, ''],
+    ['recarregar', 'Atualizar a tela', 'Recarrega o ERP e confere o painel', IC.recarregar, ''],
+    ['alerta', 'Testar o alerta', 'Toca o som de pedido novo', IC.sino, ''],
+    ['reiniciar', 'Reiniciar o app da TV', 'Se a TV travar ou ficar estranha', IC.ligar, '']
+  ];
+  function telaControle() {
+    if (!E.ctv || !E.telas.some(function (t) { return t.id === E.ctv; })) E.ctv = E.telas.length ? E.telas[0].id : null;
+    var t = E.telas.filter(function (x) { return x.id === E.ctv; })[0];
+    var on = t && online(t);
+    moldura('#/controle', titulo('Controle', 'da TV.') +
+      (E.telas.length ? '<div class="ctl-tvs">' + seg('ctlTv', E.telas.map(function (x) { return [x.id, x.nome]; }), E.ctv) + '</div>' +
+        '<p class="ctl-st"><i class="' + (on ? 'on' : '') + '"></i>' + (on ? 'Ligada agora' : 'Não está respondendo') + '</p>' +
+        '<div class="ctl-grade">' + BOTOES.map(function (b) {
+          return '<button class="ctl ' + b[4] + '" data-c="' + b[0] + '"><span class="ic">' + b[3] + '</span><span class="tx"><b>' + b[1] + '</b><small>' + b[2] + '</small></span></button>';
+        }).join('') + '</div><p class="lead" style="margin-top:18px">A TV obedece em até 5 segundos.</p>'
+        : '<p class="lead">Nenhuma TV cadastrada ainda. Crie uma em TVs.</p>'));
+    $$('#ctlTv button').forEach(function (b) { b.onclick = function () { E.ctv = b.dataset.v; telaControle(); }; });
+    $$('.ctl').forEach(function (b) {
+      b.onclick = function () {
+        if (b.classList.contains('env')) return;
+        var id = E.ctv, txt = b.querySelector('small'), antes = txt.textContent;
+        b.classList.add('env'); txt.textContent = 'Enviando...';
+        api.comando(id, b.dataset.c).then(function () {
+          txt.textContent = 'Esperando a TV...';
+          var tent = 0;
+          (function conferir() {
+            api.comandoPendente(id).then(function (c) {
+              if (!c) { txt.textContent = 'A TV recebeu ✓'; b.classList.remove('env'); b.classList.add('ok'); setTimeout(function () { b.classList.remove('ok'); txt.textContent = antes; }, 2500); }
+              else if (++tent < 10) setTimeout(conferir, 1500);
+              else { txt.textContent = 'A TV não respondeu. Ela está ligada?'; b.classList.remove('env'); setTimeout(function () { txt.textContent = antes; }, 4000); }
+            });
+          })();
+        }).catch(function (e) { b.classList.remove('env'); txt.textContent = antes; aviso(e.message || 'Não consegui enviar.'); });
+      };
+    });
+  }
+
   /* ======================= rotas ======================= */
   var atual = '';
   function rota() {
@@ -507,6 +563,7 @@
     else if (h.indexOf('#/editar/') === 0) telaEditor(h.slice(9));
     else if (h === '#/ia') telaIA();
     else if (h === '#/tvs') telaTvs();
+    else if (h === '#/controle') telaControle();
     else { atual = '#/'; telaInicio(); }
   }
   function recarregar() { return E.user ? api.carregar() : Promise.resolve(); }

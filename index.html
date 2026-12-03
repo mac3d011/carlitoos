@@ -286,6 +286,25 @@ code{background:var(--card2);padding:2px 8px;border-radius:6px;font-size:13px;co
   .ia-bola.b2{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* controle */
+.ctl-tvs{margin:8px 0 6px}
+.ctl-st{display:flex;align-items:center;gap:8px;color:var(--suave,#AEB6E0);font-weight:600;margin:10px 0 18px}
+.ctl-st i{width:10px;height:10px;border-radius:50%;background:#FF6B5E}
+.ctl-st i.on{background:#3CB198;box-shadow:0 0 0 4px rgba(60,177,152,.2)}
+.ctl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;max-width:880px}
+.ctl{display:flex;align-items:center;gap:16px;text-align:left;border:0;border-radius:22px;padding:18px 20px;background:var(--card2);color:#fff;cursor:pointer;font:inherit;transition:transform .12s,background .2s;min-height:84px}
+.ctl:active{transform:scale(.97)}
+.ctl .ic{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;flex:none}
+.ctl .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ctl b{display:block;font-size:17px}
+.ctl small{display:block;font-size:13.5px;opacity:.75;margin-top:3px}
+.ctl.agua{background:var(--agua);color:var(--noite)}
+.ctl.agua .ic{background:rgba(5,10,36,.12)}
+.ctl.agua .ic svg{fill:currentColor;stroke:none}
+.ctl.env{opacity:.7}
+.ctl.ok{background:#1E7A66;color:#fff}
+@media (max-width:640px){.ctl-grade{grid-template-columns:1fr}.ctl{min-height:76px}}
 </style>
 </head>
 <body>
