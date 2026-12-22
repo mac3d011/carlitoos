@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- carlito-dividida -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carlito · Gerencial + Logística</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}
+/* a janela recorta o palco: sem isso o WebView alarga a página e o zoom sai maior que a tela */
+#janela{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
+/* camada por cima de tudo: um clique troca o tamanho da letra dos pedidos */
+#toque{position:fixed;left:0;top:0;width:100%;height:100%;z-index:10}
+#aviso{pointer-events:none;position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:11;display:none;white-space:nowrap;padding:12px 22px;border-radius:10px;background:#081F89;color:#fff;font:bold 22px sans-serif}
+#palco{position:absolute;left:0;top:0;width:1366px;transform-origin:0 0}
+#cima{width:1366px;height:318px;overflow:hidden;position:relative;border-bottom:3px solid #081F89}
+#cima iframe{position:absolute;left:0;top:0;width:1366px;height:900px;border:0}
+#baixoCx{width:1366px;overflow:hidden;position:relative}
+#baixo{width:1600px;border:0;display:block;transform-origin:0 0;transform:scale(0.85375)}
+</style>
+</head>
+<body>
+<div id="toque"></div>
+<div id="aviso"></div>
+<div id="janela">
+<div id="palco">
+  <!-- Só o topo do Gerencial (os totais). A tabela dos vendedores fica escondida, cortada. -->
+  <div id="cima"><iframe id="ger" scrolling="no"></iframe></div>
+  <div id="baixoCx"><iframe id="baixo"></iframe></div>
+</div>
+</div>
+<script>
+(function () {
+  var q = function (k) { var m = new RegExp('[?&]' + k + '=([^&]+)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; };
+  var BASE = q('base') || 'http://erpdogo.carlitopecas.com.br/JFLKernel/';
+  var GER = BASE + 'GerencialVendas.jsp';
+  var LOG = BASE + (q('origem') === '2' ? 'viewlogistica2.html' : 'viewlogistica.html');
+  var ger = document.getElementById('ger'), baixo = document.getElementById('baixo');
+  var METAS = q('metas') !== '0';   // balcão: só os pedidos, sem as metas
+  if (!METAS) document.getElementById('cima').style.display = 'none';
+  var ALTO = METAS ? 321 : 0;
+
+  // margem de segurança igual nos dois lados
+  var M_ESQ = 0.02, M_DIR = 0.02, MARGEM = 0.02;
+  // Zoom dos pedidos: um clique na tela passa para o próximo tamanho e o box guarda a escolha
+  var ZOOMS = [1, 1.2, 1.4];
+  var CHAVE = METAS ? 'zoom_dividida' : 'zoom_pedidos';
+  var nivel = METAS ? 0 : 2;   // só pedidos já começa maior
+  try { var salvo = parseInt(localStorage.getItem(CHAVE), 10); if (salvo >= 0 && salvo < ZOOMS.length) nivel = salvo; } catch (e) {}
+  var LARG, ESC;
+  function aplicarZoom() {
+    LARG = Math.round((METAS ? 1600 : 1280) / ZOOMS[nivel]);
+    ESC = 1366 / LARG;
+    baixo.style.width = LARG + 'px';
+    baixo.style.transform = 'scale(' + ESC + ')';
+  }
+  aplicarZoom();
+  function ajustar() {
+    // o tamanho vem da janela (a tela de verdade), não do conteúdo
+    var janela = document.getElementById('janela');
+    var W = janela.clientWidth, H = janela.clientHeight;
+    var k = W * (1 - M_ESQ - M_DIR) / 1366, pal = document.getElementById('palco');
+    var topo = Math.round(H * MARGEM);
+    pal.style.transform = 'scale(' + k + ')';
+    pal.style.left = Math.round(W * M_ESQ) + 'px';
+    pal.style.top = topo + 'px';
+    var h = Math.max(200, Math.floor((H - 2 * topo) / k) - ALTO);
+    document.getElementById('baixoCx').style.height = h + 'px';
+    baixo.style.height = Math.ceil(h / ESC) + 'px';
+  }
+  var aviso = document.getElementById('aviso'), some;
+  document.getElementById('toque').addEventListener('click', function () {
+    nivel = (nivel + 1) % ZOOMS.length;
+    try { localStorage.setItem(CHAVE, String(nivel)); } catch (e) {}
+    aplicarZoom();
+    ajustar();
+    aviso.textContent = 'Letra: tamanho ' + (nivel + 1) + ' de ' + ZOOMS.length;
+    aviso.style.display = 'block';
+    clearTimeout(some);
+    some = setTimeout(function () { aviso.style.display = 'none'; }, 3000);
+  });
+  window.addEventListener('resize', ajustar);
+  ajustar();
+
+  // as páginas do ERP já se atualizam sozinhas; isso aqui é só garantia caso alguma trave ou caia a internet
+  function abrir(el, url) { el.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(); }
+  function tudo() { if (METAS) abrir(ger, GER); abrir(baixo, LOG); }
+  // sem internet (ex: box acabou de ligar e o Wi-Fi ainda não conectou): espera e carrega assim que voltar
+  window.addEventListener('online', function () { setTimeout(tudo, 1500); });
+  window.CarlitoDividida = { recarregar: tudo };
+  tudo();
+  // nos primeiros 2 minutos tenta de novo a cada 20 s (o Wi-Fi às vezes demora pra pegar depois de ligar)
+  var tent = 0, cedo = setInterval(function () { if (++tent >= 6) clearInterval(cedo); if (navigator.onLine) tudo(); }, 20000);
+  setInterval(function () { if (METAS) abrir(ger, GER); }, 5 * 60 * 1000);
+  setInterval(function () { abrir(baixo, LOG); }, 10 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
